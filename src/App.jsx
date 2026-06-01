@@ -1,6 +1,8 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import Scene from './components/Scene.jsx'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import Recommendation from './components/Recommendation.jsx'
+
+// 무거운 three.js Scene은 지연 로딩 → UI 셸이 먼저 그려지고 3D는 뒤이어 로드
+const Scene = lazy(() => import('./components/Scene.jsx'))
 import { useClickCounter } from './hooks/useClickCounter.js'
 import { shareClicks } from './share.js'
 import {
@@ -25,7 +27,9 @@ export default function App() {
   const [soundOpen, setSoundOpen] = useState(false)
   const [locked, setLocked] = useState(false)
   const [recoOpen, setRecoOpen] = useState(false)
+  const [toast, setToast] = useState('')
   const bumpTimer = useRef(null)
+  const toastTimer = useRef(null)
 
   // 세션당 1회만 추천 모달을 띄운다 (sessionStorage 플래그).
   const openRecoOnce = useCallback(() => {
@@ -72,10 +76,15 @@ export default function App() {
     playUp()
   }, [])
 
-  const handleShare = useCallback(() => {
-    shareClicks(count)
-    openRecoOnce()
-  }, [count, openRecoOnce])
+  const handleShare = useCallback(async () => {
+    const copied = await shareClicks(count)
+    setRecoOpen(true) // 공유는 세션 제한 없이 항상 모달 노출
+    if (copied) {
+      setToast('클립보드에 링크가 복사되었습니다')
+      clearTimeout(toastTimer.current)
+      toastTimer.current = setTimeout(() => setToast(''), 2000)
+    }
+  }, [count])
 
   // 클릭수 마일스톤 도달 시 추천 모달 1회 노출
   useEffect(() => {
@@ -85,8 +94,9 @@ export default function App() {
   return (
     <div className="app">
       <header className="title">
-        <h1>스위치 클리커</h1>
-        <p>키캡을 눌러보세요 · 드래그하면 회전</p>
+        <h1>클릭 클릭</h1>
+        <p>키캡을 눌러보세요 · 드래그하면 회전,</p>
+        <p>소리가 안난다면 새로고침 해주세요!</p>
       </header>
 
       <nav className="tabs">
@@ -94,7 +104,7 @@ export default function App() {
           className={`tab${tab === 1 ? ' active' : ''}`}
           onClick={() => setTab(1)}
         >
-          클리커 1
+          클리커 1개
         </button>
         <button
           className={`tab${tab === 2 ? ' active' : ''}`}
@@ -168,6 +178,8 @@ export default function App() {
           onDismiss={() => setRecoOpen(false)}
         />
       )}
+
+      {toast && <div className="toast">{toast}</div>}
     </div>
   )
 }

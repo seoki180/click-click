@@ -1,11 +1,19 @@
-import { getRecommendation, AFFILIATE_DISCLOSURE } from '../affiliate/catalog.js'
+import { useMemo } from 'react'
+import { getRecommendations, AFFILIATE_DISCLOSURE } from '../affiliate/catalog.js'
 import { trackAffiliateClick } from '../affiliate/track.js'
 
 // 현재 사운드 프로필에 맞는 키보드 추천.
 // variant='chip'  : 사운드 패널 옆 작은 링크 칩
 // variant='card'  : 공유/마일스톤 모달 안의 카드 (닫기 가능)
 export default function Recommendation({ profileId, variant = 'chip', onDismiss }) {
-  const item = getRecommendation(profileId)
+  const group = getRecommendations(profileId)
+  // 프로필이 바뀔 때만 상품을 랜덤으로 1개 고정 (리렌더마다 바뀌지 않도록)
+  const item = useMemo(() => {
+    if (!group?.items?.length) return null
+    const { items, blurb } = group
+    const picked = items[Math.floor(Math.random() * items.length)]
+    return { ...picked, blurb }
+  }, [group])
   if (!item) return null
 
   const handleClick = () => trackAffiliateClick(profileId)

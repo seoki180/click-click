@@ -70,8 +70,8 @@ export default function Scene({ tab = 1, locked = false, onPress, onRelease }) {
           color="#000000"
         />
 
-        {/* 플라스틱/금속 반사용 환경맵 */}
-        <Environment preset="city" />
+        {/* 플라스틱/금속 반사용 환경맵 (외부 CDN 대신 자체 호스팅) */}
+        <Environment files={`${import.meta.env.BASE_URL}hdri/potsdamer_platz_1k.hdr`} />
       </Suspense>
 
       {/* 살펴보기용 회전 (키캡 누름과 충돌하지 않도록 키캡에서 이벤트 stopPropagation) */}

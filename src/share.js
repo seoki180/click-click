@@ -56,12 +56,25 @@ function download(blob, count) {
   URL.revokeObjectURL(url)
 }
 
+// 현재 링크를 클립보드에 복사하고, 캡처 이미지를 공유한다.
+// 반환값: 클립보드 복사 성공 여부(토스트 표시에 사용)
 export async function shareClicks(count) {
+  // 현재 링크를 클립보드에 복사 (보안 컨텍스트에서만 동작)
+  let copied = false
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(window.location.href)
+      copied = true
+    }
+  } catch {
+    /* 클립보드 미지원/권한 거부 — 무시 */
+  }
+
   const glCanvas = document.querySelector('.canvas-wrap canvas')
-  if (!glCanvas) return
+  if (!glCanvas) return copied
 
   const blob = await toBlob(composeImage(glCanvas, count))
-  if (!blob) return
+  if (!blob) return copied
 
   const file = new File([blob], `switch-clicker-${count}.png`, {
     type: 'image/png',
@@ -82,4 +95,6 @@ export async function shareClicks(count) {
   } else {
     download(blob, count)
   }
+
+  return copied
 }
