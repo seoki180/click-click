@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import Scene from './components/Scene.jsx'
+import Recommendation from './components/Recommendation.jsx'
 import { useClickCounter } from './hooks/useClickCounter.js'
 import { shareClicks } from './share.js'
 import {
@@ -11,6 +12,11 @@ import {
   SOUND_PROFILES,
 } from './audio/clickSound.js'
 
+// 추천 모달을 띄울 클릭수 마일스톤
+const RECO_MILESTONE = 200
+// 세션당 모달 1회 제한 플래그
+const RECO_SESSION_KEY = 'switch-clicker-reco-shown'
+
 export default function App() {
   const { count, increment } = useClickCounter()
   const [bump, setBump] = useState(false)
@@ -18,7 +24,19 @@ export default function App() {
   const [sound, setSound] = useState(getProfile())
   const [soundOpen, setSoundOpen] = useState(false)
   const [locked, setLocked] = useState(false)
+  const [recoOpen, setRecoOpen] = useState(false)
   const bumpTimer = useRef(null)
+
+  // 세션당 1회만 추천 모달을 띄운다 (sessionStorage 플래그).
+  const openRecoOnce = useCallback(() => {
+    try {
+      if (sessionStorage.getItem(RECO_SESSION_KEY)) return
+      sessionStorage.setItem(RECO_SESSION_KEY, '1')
+    } catch {
+      /* sessionStorage 불가(시크릿 등) — 그래도 1회는 노출 */
+    }
+    setRecoOpen(true)
+  }, [])
 
   const currentSoundLabel =
     SOUND_PROFILES.find((p) => p.id === sound)?.label ?? ''
@@ -56,7 +74,13 @@ export default function App() {
 
   const handleShare = useCallback(() => {
     shareClicks(count)
-  }, [count])
+    openRecoOnce()
+  }, [count, openRecoOnce])
+
+  // 클릭수 마일스톤 도달 시 추천 모달 1회 노출
+  useEffect(() => {
+    if (count >= RECO_MILESTONE) openRecoOnce()
+  }, [count, openRecoOnce])
 
   return (
     <div className="app">
@@ -101,6 +125,11 @@ export default function App() {
             ))}
           </div>
         )}
+
+        <div className="reco-line">
+          <Recommendation profileId={sound} variant="chip" />
+          <span className="reco-disclosure">쿠팡 파트너스 · 수수료를 제공받습니다</span>
+        </div>
       </div>
 
       <div className="canvas-wrap">
@@ -131,6 +160,14 @@ export default function App() {
       <button className="share-btn" onClick={handleShare}>
         공유하기
       </button>
+
+      {recoOpen && (
+        <Recommendation
+          profileId={sound}
+          variant="card"
+          onDismiss={() => setRecoOpen(false)}
+        />
+      )}
     </div>
   )
 }
